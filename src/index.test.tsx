@@ -518,7 +518,7 @@ describe("ReactTransliterate", () => {
     }
   });
 
-  it("keeps the typed word and hides suggestions on escape", async () => {
+  it("keeps the typed word and hides suggestions on escape until the next edit", async () => {
     mockSuggestions(["hi", "hey", "hello"]);
     const mockOnChangeText = vi.fn();
     render(<ControlledTransliterate onChangeText={mockOnChangeText} />);
@@ -533,13 +533,9 @@ describe("ReactTransliterate", () => {
     expect(mockOnChangeText).toHaveBeenLastCalledWith("there");
     expect(screen.queryByTestId("rt-suggestions-list")).not.toBeInTheDocument();
 
-    // typing more of the same word does not bring the box back
+    // typing more of the same word brings the box back
     fireEvent.change(input, { target: { value: "theres" } });
-    await waitFor(() =>
-      expect(
-        screen.queryByTestId("rt-suggestions-list"),
-      ).not.toBeInTheDocument(),
-    );
+    await waitFor(() => screen.getByText("hi"));
 
     // starting a new word shows suggestions again
     fireEvent.change(input, { target: { value: "theres there" } });

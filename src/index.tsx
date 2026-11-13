@@ -79,6 +79,9 @@ export const ReactTransliterate = ({
   containerStyles = {},
   activeItemStyles = {},
   highlightColor,
+  highlightTextColor,
+  suggestionBackgroundColor,
+  suggestionTextColor,
   suggestionTriggers = [],
   maxOptions = 7,
   hideSuggestionBoxOnMobileDevices = false,
@@ -542,10 +545,11 @@ export const ReactTransliterate = ({
     const before = local
       ? prefix
       : (value.slice(0, caret).match(/[\p{L}\p{M}\p{N}'’ʼ]+$/u)?.[0] ?? "");
-    const after =
-      value
-        .slice(caret)
-        .match(local ? /^[^\s.,!?;:]*/ : /^[\p{L}\p{M}\p{N}'’ʼ]*/u)?.[0] ?? "";
+    // only local tokens (e.g. "[noise]") are replaced as a whole; for ordinary
+    // words just the text before the caret is transliterated
+    const after = local
+      ? (value.slice(caret).match(/^[^\s.,!?;:]*/)?.[0] ?? "")
+      : "";
     const start = caret - before.length;
     applyMatch(start, caret + after.length - 1);
     queryCaretRef.current = selection;
@@ -687,6 +691,8 @@ export const ReactTransliterate = ({
     compositionTimeoutRef.current = null;
     onChange?.(e);
     onChangeText(value);
+    // typing again after escape brings the suggestions back
+    dismissedWordStartRef.current = null;
     if (!composingRef.current && inputRef.current)
       updateSuggestions(inputRef.current, value);
   };
@@ -984,6 +990,8 @@ export const ReactTransliterate = ({
             left: `${left}px`,
             top: `${top}px`,
             position: "absolute",
+            backgroundColor: suggestionBackgroundColor,
+            color: suggestionTextColor,
           }}
           className={[classes.ReactTransliterate, suggestionsClassName]
             .filter(Boolean)
@@ -1007,7 +1015,11 @@ export const ReactTransliterate = ({
                 .join(" ")}
               style={
                 index === selection
-                  ? { backgroundColor: highlightColor, ...activeItemStyles }
+                  ? {
+                      backgroundColor: highlightColor,
+                      color: highlightTextColor,
+                      ...activeItemStyles,
+                    }
                   : {}
               }
               onMouseMove={() => {

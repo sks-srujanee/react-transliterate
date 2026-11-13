@@ -22,7 +22,7 @@ from upstream is marked, so an upgrade holds no surprises.
 | [Trigger keys decide what follows the suggestion](#custom-trigger-keys), through `{ key, insertText }`                                       | yes, enter and tab no longer behave alike |
 | [Full stop inserts the sentence terminator](#custom-trigger-keys), `।` for Hindi and `.` when the english word is picked                     | new key                                   |
 | [Punctuation keys](#custom-trigger-keys) `?` `!` `,` `;` `:` commit the suggestion and add the punctuation with a space                      | new keys                                  |
-| [Escape keeps the typed word](#dismissing-suggestions) and hides suggestions until the next word, even when a parent handler blurs the input | yes, escape used to be undone by the blur |
+| [Escape keeps the typed word](#dismissing-suggestions) and hides suggestions until you type again, even when a parent handler blurs the input | yes, escape used to be undone by the blur |
 | [Assamese suggestions take the urdha coma](#the-apostrophe-in-assamese) `ʼ` U+02BC instead of the plain apostrophe google returns            | new behaviour                             |
 | [`validateSuggestions`](#filtering-suggestions) hands the list to an endpoint before it is shown                                             | new prop                                  |
 | [`fetchSuggestions`](#custom-suggestion-source) replaces Google Input Tools, with `debounceMs`, `minWordLength` and request cancellation     | new props                                 |
@@ -236,14 +236,16 @@ it with the `fullStopCharacter` prop, or read it yourself with
 ### Dismissing suggestions
 
 Pressing `Escape` closes the suggestion box and keeps the english word that was
-typed. Suggestions stay hidden for that word until a new word is started. Set
-`dismissSuggestionsOnEscape={false}` to have the box reopen on the next
-keystroke instead.
+typed. Suggestions stay hidden until you type again or move to another word.
+Set `dismissSuggestionsOnEscape={false}` to have Escape only close the box
+without suppressing the next lookup.
 
 ### Highlight color and local selection lists
 
-Use `highlightColor` to change the selected row's background. For text color or
-other styling, use `activeItemStyles`; those styles override `highlightColor`.
+Use `suggestionBackgroundColor` and `suggestionTextColor` to color the box,
+and `highlightColor` and `highlightTextColor` for the selected row. Any CSS
+color works, including `var(--primary)`. For other styling, use
+`activeItemStyles`; those styles override the highlight props.
 
 `suggestionTriggers` opens an instant local selection list instead of
 transliteration when the current word starts with a configured prefix:
@@ -290,12 +292,12 @@ undo still work; timing callbacks apply only to transliteration requests.
 ### Editing inside a word
 
 Moving the cursor closes and cancels the current suggestions. The next edit
-queries the whole word around the caret: `sart|hak` followed by `i` becomes
-`sarti|hak`, and suggestions are requested for `sartihak`. Accepting a result
-replaces that whole word, preserving surrounding text and punctuation. The
-caret moves to the end of the inserted suggestion; undo restores the edited
-word and its original caret position. Selecting a text range dismisses the
-popup so suggestions cannot overwrite a stale word.
+queries only the text before the caret: `sart|hak` followed by `i` becomes
+`sarti|hak`, and suggestions are requested for `sarti`. Accepting a result
+replaces just that part, so `hak` stays as it was, and a space is added after
+the suggestion. The caret moves to the end of the inserted suggestion; undo
+restores the edited word and its original caret position. Selecting a text
+range dismisses the popup so suggestions cannot overwrite a stale word.
 
 Local lists filter by the prefix before the caret, but replace the complete
 token, including a closing bracket already present after the caret.
@@ -710,6 +712,9 @@ For a full example, take a look at the `example` folder
 | containerStyles                  |           | {}                                                                            | CSS styles object passed to the container                                                                                            |
 | activeItemStyles                 |           | {}                                                                            | CSS styles object passed to the active item `<li>` tag                                                                               |
 | highlightColor                   |           | purple (`#5454c7`)                                                             | Selected row background; overridden by `activeItemStyles.backgroundColor`                                                           |
+| highlightTextColor | | white | Selected row text color; overridden by `activeItemStyles.color` |
+| suggestionBackgroundColor | | white | Suggestion box background |
+| suggestionTextColor | | dark gray (`#242424`) | Suggestion text color |
 | suggestionTriggers               |           | []                                                                            | Local lists of `{ trigger, suggestions }`; suggestions are complete insertion values                                                 |
 | hideSuggestionBoxOnMobileDevices |           | `false`                                                                       | Should the suggestions be visible on mobile devices since keyboards like Gboard and Swiftkey support typing in multiple languages    |
 | hideSuggestionBoxBreakpoint      |           | 450                                                                           | type: `number`. To be used when `hideSuggestionBoxOnMobileDevices` is true. Suggestion box will not be shown below this device width |

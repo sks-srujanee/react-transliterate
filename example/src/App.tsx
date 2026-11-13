@@ -93,7 +93,15 @@ const App = () => {
   const [text, setText] = useState("");
   const [lang, setLang] = useState<Language>("hi");
 
+  const [colors, setColors] = useState({
+    suggestionBackgroundColor: "#ffffff",
+    suggestionTextColor: "#242424",
+    highlightColor: "#5454c7",
+    highlightTextColor: "#ffffff",
+  });
+
   const shared = {
+    ...colors,
     value: text,
     onChangeText: setText,
     lang,
@@ -117,8 +125,34 @@ const App = () => {
             </option>
           ))}
         </select>
-        
       </header>
+
+      <Card
+        title="Suggestion box colors"
+        hint="Configurable by props, so they can follow your app's theme."
+      >
+        <div className="color-controls">
+          {(
+            [
+              ["suggestionBackgroundColor", "Box background"],
+              ["suggestionTextColor", "Box text"],
+              ["highlightColor", "Highlight background"],
+              ["highlightTextColor", "Highlight text"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key}>
+              <input
+                type="color"
+                value={colors[key]}
+                onChange={(e) =>
+                  setColors({ ...colors, [key]: e.target.value })
+                }
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </Card>
 
       <Card title="Rich editor (contentEditable)" hint="Multi-line, grows with content.">
         <ReactTransliterate

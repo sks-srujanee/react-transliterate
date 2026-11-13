@@ -49,6 +49,15 @@ export interface ReactTransliterateProps extends React.HTMLProps<
   /** Highlight background color. activeItemStyles takes precedence. */
   highlightColor?: string;
 
+  /** Text color of the highlighted suggestion. activeItemStyles takes precedence. */
+  highlightTextColor?: string;
+
+  /** Background color of the suggestion box. */
+  suggestionBackgroundColor?: string;
+
+  /** Text color of the suggestions. */
+  suggestionTextColor?: string;
+
   /** Local prefix-filtered lists that replace transliteration for matching words. */
   suggestionTriggers?: readonly SuggestionTrigger[];
 

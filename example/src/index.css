@@ -112,3 +112,16 @@ textarea {
 
 
 
+
+.color-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.color-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}

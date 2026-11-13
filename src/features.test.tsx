@@ -57,7 +57,7 @@ const suggestionTriggers = [
 ] as const;
 
 it.each(["mouse", "keyboard", "blur"])(
-  "replaces the whole word edited in the middle by %s, preserving punctuation and undo",
+  "replaces only the text before the caret when editing the middle of a word by %s, with undo",
   async (source) => {
     const fetchSuggestions = vi.fn().mockResolvedValue(["सार्थिहक"]);
     const onSuggestionSelect = vi.fn();
@@ -78,10 +78,10 @@ it.each(["mouse", "keyboard", "blur"])(
     });
     const option = await screen.findByRole("option", { name: "सार्थिहक" });
     expect(fetchSuggestions).toHaveBeenCalledWith(
-      "sartihak",
+      "sarti",
       expect.objectContaining({
         matchStart: 7,
-        matchEnd: 14,
+        matchEnd: 11,
       }),
     );
     if (source === "mouse") fireEvent.click(option);
@@ -90,16 +90,16 @@ it.each(["mouse", "keyboard", "blur"])(
       input.blur();
       fireEvent.blur(input);
     }
-    await waitFor(() => expect(input).toHaveValue("Hello, सार्थिहक. next"));
+    await waitFor(() => expect(input).toHaveValue("Hello, सार्थिहक hak. next"));
     expect(onSuggestionSelect).toHaveBeenCalledWith(
       expect.objectContaining({
-        word: "sartihak",
-        insertText: "",
+        word: "sarti",
+        insertText: " ",
         source,
       }),
     );
     await waitFor(() =>
-      expect(input.selectionStart).toBe(7 + "सार्थिहक".length),
+      expect(input.selectionStart).toBe(7 + "सार्थिहक".length + 1),
     );
     fireEvent.keyDown(input, { key: "z", ctrlKey: true });
     expect(input).toHaveValue("Hello, sartihak. next");
@@ -159,7 +159,7 @@ it("refuses a stale selection if the caret moves without a select event", async 
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 });
 
-it("includes apostrophes and script characters across the caret, splitting on tabs", async () => {
+it("includes apostrophes and script characters before the caret, splitting on tabs", async () => {
   const fetchSuggestions = vi.fn().mockResolvedValue(["choice"]);
   render(<Editor fetchSuggestions={fetchSuggestions} />);
   const input = screen.getByRole("combobox");
@@ -168,15 +168,15 @@ it("includes apostrophes and script characters across the caret, splitting on ta
   });
   await screen.findByRole("option", { name: "choice" });
   expect(fetchSuggestions).toHaveBeenLastCalledWith(
-    "can't",
-    expect.objectContaining({ matchStart: 6, matchEnd: 10 }),
+    "ca",
+    expect.objectContaining({ matchStart: 6, matchEnd: 7 }),
   );
   fireEvent.change(input, {
     target: { value: "hello\tसार्थक next", selectionStart: 8, selectionEnd: 8 },
   });
   await waitFor(() =>
     expect(fetchSuggestions).toHaveBeenLastCalledWith(
-      "सार्थक",
+      "सा",
       expect.anything(),
     ),
   );
@@ -285,7 +285,7 @@ it("keeps local lists as selection tools for punctuation, space, and blur", asyn
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 });
 
-it("dismisses unmatched local queries and Escape without falling back to transliteration", () => {
+it("dismisses unmatched local queries and Escape until the next edit, without falling back to transliteration", () => {
   const fetchSuggestions = vi.fn();
   render(
     <Editor
@@ -297,8 +297,9 @@ it("dismisses unmatched local queries and Escape without falling back to transli
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   type("[no");
   fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
-  type("[noi");
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  type("[noi");
+  expect(screen.getByRole("option", { name: "[noise]" })).toBeInTheDocument();
   expect(fetchSuggestions).not.toHaveBeenCalled();
 });
 
@@ -739,4 +740,25 @@ it("caps a long local list at maxOptions and reveals the rest as the prefix narr
     "[zebra]",
     "[zulu]",
   ]);
+});
+
+it("themes the suggestion box and highlighted row from props", async () => {
+  render(
+    <Editor
+      suggestionBackgroundColor="#101010"
+      suggestionTextColor="#eeeeee"
+      highlightColor="#123456"
+      highlightTextColor="#abcdef"
+      fetchSuggestions={async () => ["one", "two"]}
+    />,
+  );
+  type("a");
+  expect(await screen.findByRole("listbox")).toHaveStyle({
+    backgroundColor: "#101010",
+    color: "#eeeeee",
+  });
+  expect(screen.getByRole("option", { name: "one" })).toHaveStyle({
+    backgroundColor: "#123456",
+    color: "#abcdef",
+  });
 });
