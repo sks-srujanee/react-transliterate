@@ -2,6 +2,7 @@ import { Language } from "../types/Language";
 import { TriggerKey } from "../types/TriggerKey";
 import { FetchSuggestions } from "../types/SuggestionSource";
 import { ValidateSuggestions } from "../types/SuggestionValidator";
+import { DictionaryConfig } from "../util/dictionary-util";
 import { SuggestionTrigger } from "../types/SuggestionTrigger";
 import {
   SuggestionSelection,
@@ -45,6 +46,12 @@ export interface ReactTransliterateProps extends React.HTMLProps<
    * CSS styles object passed to the active item `<li>` tag
    */
   activeItemStyles?: React.CSSProperties;
+
+  /**
+   * Corrected transliterations that are shown before the fetched suggestions.
+   * Loaded once at runtime from `url`, `data` or `load`.
+   */
+  dictionary?: DictionaryConfig;
 
   /** Highlight background color. activeItemStyles takes precedence. */
   highlightColor?: string;

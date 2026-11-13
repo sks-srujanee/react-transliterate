@@ -9,6 +9,13 @@ import {
 } from "react";
 import { getInputSelection, isTouchEnabled, isLatinText } from "./util";
 import getCaretCoordinates from "textarea-caret";
+import {
+  buildDictionary,
+  DictionaryIndex,
+  loadDictionary,
+  lookupDictionary,
+  mergeDictionarySuggestions,
+} from "./util/dictionary-util";
 import { getEditableCaretCoordinates } from "./util/editable-util";
 import { ContentEditable } from "./ContentEditable";
 import type { ContentEditableProps } from "./ContentEditable";
@@ -79,6 +86,7 @@ export const ReactTransliterate = ({
   containerStyles = {},
   activeItemStyles = {},
   highlightColor,
+  dictionary,
   highlightTextColor,
   suggestionBackgroundColor,
   suggestionTextColor,
@@ -154,6 +162,7 @@ export const ReactTransliterate = ({
   const selectionRef = useRef(0);
   const manualSelectionRef = useRef(false);
   const localTriggerRef = useRef<string | null>(null);
+  const dictionaryRef = useRef<DictionaryIndex | null>(null);
   const queryCaretRef = useRef<{ start: number; end: number } | null>(null);
   const matchStartRef = useRef(-1);
   const matchEndRef = useRef(-1);
@@ -358,6 +367,28 @@ export const ReactTransliterate = ({
       ? maxOptions - 1
       : maxOptions;
 
+    // corrected words are known locally, so they are shown straight away
+    // without waiting for the debounce or the request
+    const getDictionaryHits = () =>
+      lookupDictionary(dictionaryRef.current, lastWord, lang).map((hit) =>
+        applyApostropheCharacter(hit, scriptApostrophe),
+      );
+    const instantHits = getDictionaryHits();
+    if (instantHits.length > 0) {
+      applyOptions(
+        mergeDictionarySuggestions(
+          instantHits,
+          showCurrentWordAsLastSuggestion ? [lastWord] : [],
+          {
+            limit: maxOptions,
+            keepLast: showCurrentWordAsLastSuggestion ? lastWord : undefined,
+          },
+        ),
+      );
+      applySelection(0);
+      applyLoading(false);
+    }
+
     const run = async () => {
       const controller = new AbortController();
       requestControllerRef.current = controller;
@@ -437,9 +468,14 @@ export const ReactTransliterate = ({
           return;
         }
 
-        const next = validated.map((suggestion) =>
+        const mapped = validated.map((suggestion) =>
           applyApostropheCharacter(suggestion, scriptApostrophe),
         );
+        const typed = applyApostropheCharacter(lastWord, scriptApostrophe);
+        const next = mergeDictionarySuggestions(getDictionaryHits(), mapped, {
+          limit: maxOptions,
+          keepLast: mapped[mapped.length - 1] === typed ? typed : undefined,
+        });
         const preferred = rememberSelections
           ? getPreferredSuggestion(lastWord, lang)
           : undefined;
@@ -463,7 +499,8 @@ export const ReactTransliterate = ({
         }
 
         onSuggestionsError?.(error);
-        reset();
+        if (instantHits.length > 0) applyLoading(false);
+        else reset();
       } finally {
         const endedAt = performance.now();
         if (status === "success" && controller.signal.aborted)
@@ -921,6 +958,50 @@ export const ReactTransliterate = ({
     };
   }, [updatePosition]);
 
+  // an object that is already in memory needs no loading
+  if (dictionary?.data)
+    dictionaryRef.current = buildDictionary(dictionary.data);
+  const dictionaryLoadRef = useRef(dictionary?.load);
+  dictionaryLoadRef.current = dictionary?.load;
+  const hasDictionary = Boolean(
+    dictionary?.url || dictionary?.data || dictionary?.load,
+  );
+  useEffect(() => {
+    if (!hasDictionary) {
+      dictionaryRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    loadDictionary({
+      url: dictionary?.url,
+      data: dictionary?.data,
+      load: dictionaryLoadRef.current,
+    })
+      .then((index) => {
+        if (cancelled) return;
+        dictionaryRef.current = index;
+        // a word is already being looked up, so show its corrections now
+        const input = inputRef.current;
+        if (
+          input &&
+          !composingRef.current &&
+          document.activeElement === input &&
+          (optionsRef.current.length > 0 || loadingRef.current)
+        ) {
+          updateSuggestions(input, valueRef.current);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          console.warn("Could not load the transliteration dictionary", error);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dictionary?.url, dictionary?.data, hasDictionary]);
+
   useEffect(() => {
     if (!fetchSuggestions) warmUpTransliteration();
   }, [fetchSuggestions]);
@@ -1054,6 +1135,7 @@ export const ReactTransliterate = ({
   );
 };
 
+export type { DictionaryConfig, DictionaryData } from "./util/dictionary-util";
 export type {
   ReactTransliterateProps,
   Language,

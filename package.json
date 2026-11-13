@@ -26,6 +26,8 @@
     "test:build": "npm run build",
     "test:lint": "eslint .",
     "test:unit": "vitest run",
+    "test:types": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p example/tsconfig.json",
+    "test:e2e": "playwright test",
     "test:watch": "vitest",
     "predeploy": "cd example && yarn install && yarn run build",
     "deploy": "gh-pages -d example/dist",
@@ -37,6 +39,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@playwright/test": "1.49.1",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",

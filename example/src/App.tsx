@@ -107,6 +107,8 @@ const App = () => {
     lang,
     validateSuggestions,
     suggestionTriggers,
+    // corrected words, loaded once at runtime from the app's own files
+    dictionary: { url: "/dictionary.json" },
   };
 
   return (

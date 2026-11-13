@@ -24,6 +24,9 @@ from upstream is marked, so an upgrade holds no surprises.
 | [Punctuation keys](#custom-trigger-keys) `?` `!` `,` `;` `:` commit the suggestion and add the punctuation with a space                      | new keys                                  |
 | [Escape keeps the typed word](#dismissing-suggestions) and hides suggestions until you type again, even when a parent handler blurs the input | yes, escape used to be undone by the blur |
 | [Assamese suggestions take the urdha coma](#the-apostrophe-in-assamese) `ʼ` U+02BC instead of the plain apostrophe google returns            | new behaviour                             |
+| [Corrections dictionary](#corrections-dictionary) shows hand-corrected words ahead of Google's, loaded from a file in your app                 | new prop       |
+| [Editing inside a word](#editing-inside-a-word) queries and replaces only the text before the caret                                          | yes            |
+| [Color props](#highlight-color-and-local-selection-lists) for the box, its text and the highlighted row                                      | new props      |
 | [`validateSuggestions`](#filtering-suggestions) hands the list to an endpoint before it is shown                                             | new prop                                  |
 | [`fetchSuggestions`](#custom-suggestion-source) replaces Google Input Tools, with `debounceMs`, `minWordLength` and request cancellation     | new props                                 |
 | [Styles need no import](#styling), the component injects them                                                                                | yes, `dist/index.css` is optional now     |
@@ -239,6 +242,60 @@ Pressing `Escape` closes the suggestion box and keeps the english word that was
 typed. Suggestions stay hidden until you type again or move to another word.
 Set `dismissSuggestionsOnEscape={false}` to have Escape only close the box
 without suppressing the next lookup.
+
+### Corrections dictionary
+
+Google sometimes returns a wrong transliteration for a word, for example
+`thank` in Bengali. The `dictionary` prop holds the corrected words. They are
+shown first, ahead of the fetched suggestions, with duplicates removed and the
+typed word still last. Nothing here replaces Google; it only adds to the list.
+
+```tsx
+<ReactTransliterate
+  lang="bn"
+  dictionary={{ url: "/dictionary.json" }} // static file served by your app
+  // or: dictionary={{ data: dictionaryObject }}
+  // or: dictionary={{ load: () => import("./dictionary.json") }}
+/>
+```
+
+The file is one JSON object keyed by language, then by word. The first entry
+for a word is the preferred one:
+
+```json
+{
+  "bn": { "thank": ["থেংক"], "thanks": ["থেংকস"] },
+  "hi": { "thank": ["थैंक"] }
+}
+```
+
+- The file belongs to your app, so adding a word changes your app's file and
+  never needs a new version of this package.
+- It is loaded once on first use and shared by every instance. Until it has
+  loaded the component works from the fetched suggestions alone, and the
+  corrections appear as soon as it finishes. A failed load logs a warning.
+- Lookups are exact matches on the lowercased word in an in-memory `Map`, so
+  they take no time. A word that is in the dictionary opens the box straight
+  away, without waiting for the debounce or the request.
+- Corrections are not validated by `validateSuggestions`, they are trusted.
+  They do not apply to the local lists from `suggestionTriggers`.
+
+#### Performance
+
+Measured with Node 22 on a laptop, using generated entries over four languages.
+These are micro-benchmarks of the lookup code, not a browser trace.
+
+| Dictionary | File   | `JSON.parse` | Parse and build the index | Heap    |
+| ---------- | ------ | ------------ | ------------------------- | ------- |
+| 10k words  | 484 KB | 2.6 ms       | 6.9 ms                    | ~17 MB  |
+| 100k words | 5 MB   | 26 ms        | 87 ms                     | ~138 MB |
+
+The file is parsed once per page load, off the typing path. After that a lookup
+costs about 0.1 µs whatever the size, a miss about 0.07 µs and merging with the
+fetched suggestions about 0.3 µs. A request to Google Input Tools took 0.28 to
+0.66 s from the same machine, so a word that is in the dictionary opens the box
+before the request could have finished. Around a million words JSON stops being
+a good fit and an IndexedDB store or a pre-sorted format would be.
 
 ### Highlight color and local selection lists
 
@@ -711,6 +768,7 @@ For a full example, take a look at the `example` folder
 | containerClassName               |           | empty string                                                                  | Classname passed to the container of the component                                                                                   |
 | containerStyles                  |           | {}                                                                            | CSS styles object passed to the container                                                                                            |
 | activeItemStyles                 |           | {}                                                                            | CSS styles object passed to the active item `<li>` tag                                                                               |
+| dictionary | | none | `{ url }`, `{ data }` or `{ load }` for corrected words shown before the fetched suggestions; see [Corrections dictionary](#corrections-dictionary) |
 | highlightColor                   |           | purple (`#5454c7`)                                                             | Selected row background; overridden by `activeItemStyles.backgroundColor`                                                           |
 | highlightTextColor | | white | Selected row text color; overridden by `activeItemStyles.color` |
 | suggestionBackgroundColor | | white | Suggestion box background |
@@ -787,10 +845,39 @@ yarn install       # builds the library through the prepare script
 yarn test          # unit tests, lint and a production build
 yarn test:unit     # vitest
 yarn test:watch    # vitest in watch mode
+yarn test:types    # type check the library and the example app
+yarn test:e2e      # playwright, see below
 
 yarn start         # rebuild the library on change
 cd example && yarn install && yarn dev   # example app on localhost:3000
 ```
+
+### End to end tests
+
+`e2e/` holds Playwright tests that drive the example app in Chromium, Firefox
+and WebKit: the dictionary order, picking with the keyboard and the mouse,
+Escape and typing again, editing inside a word, local `[` lists, the color
+props, and the textarea, contentEditable and Material UI editors. Google Input
+Tools and the dictionary file are mocked, so the tests need no network.
+
+```bash
+npx playwright install chromium   # once, or `--with-deps` on a fresh Linux box
+yarn test:e2e --project=chromium  # builds the library and the example first
+```
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to `master` and `develop` and on pull
+requests:
+
+| Job             | What it checks                                                          |
+| --------------- | ----------------------------------------------------------------------- |
+| `test`          | lint, unit tests and the library build on node 20, 22 and 24            |
+| `types`         | type check of the library and of the example app                        |
+| `example-build` | the example app builds against the built library                        |
+| `e2e`           | the Playwright tests in Chromium, Firefox and WebKit, one job each      |
+
+A failing e2e job uploads its Playwright report and traces as an artifact.
 
 The library is built with Vite in library mode, types come from `tsc`, tests run
 on Vitest with jsdom, and the example app is a Vite React app.
