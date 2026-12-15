@@ -160,6 +160,23 @@ const App = () => {
 export default App;
 ```
 
+### Scheduled languages and fallbacks
+
+Google Input Tools has no engine for six scheduled Indian languages. They are
+accepted as `lang` values and routed to an engine for the same script:
+
+| `lang` | Language | Script           | Engine used |
+| ------ | -------- | ---------------- | ----------- |
+| `brx`  | Bodo     | Devanagari       | `hi`        |
+| `doi`  | Dogri    | Devanagari       | `hi`        |
+| `kok`  | Konkani  | Devanagari       | `hi`        |
+| `mai`  | Maithili | Devanagari       | `hi`        |
+| `ks`   | Kashmiri | Perso-Arabic     | `ur`        |
+| `sd`   | Sindhi   | Perso-Arabic     | `ur`        |
+
+Suggestions follow Hindi or Urdu vocabulary, not native vocabulary. Manipuri
+(Meitei Mayek) and Santali (Ol Chiki) are not supported yet.
+
 ### Custom trigger keys
 
 Keys which when pressed, input the current selection to the textbox.

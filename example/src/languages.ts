@@ -35,4 +35,10 @@ export const languages = [
   { label: "Ukrainian", value: "uk" },
   { label: "Urdu", value: "ur" },
   { label: "Vietnamese", value: "vi" },
+  { label: "Bodo", value: "brx" },
+  { label: "Dogri", value: "doi" },
+  { label: "Konkani", value: "kok" },
+  { label: "Maithili", value: "mai" },
+  { label: "Kashmiri", value: "ks" },
+  { label: "Sindhi", value: "sd" },
 ];

@@ -14,6 +14,18 @@ const cache = new Map<string, { suggestions: string[]; expiresAt: number }>();
 const ORIGIN = "https://inputtools.google.com";
 let warmed = false;
 
+// Google Input Tools has no engine for these; they share a script with a
+// supported language, so suggestions come from that language's engine.
+// shortcut: sd/ks get Urdu words, not native vocabulary; upgrade with a dedicated source.
+const ENGINE_FALLBACK: Partial<Record<Language, Language>> = {
+  brx: "hi",
+  doi: "hi",
+  kok: "hi",
+  mai: "hi",
+  ks: "ur",
+  sd: "ur",
+};
+
 // The first lookup pays for DNS and TLS. Opening the connection when the
 // component mounts moves that cost out of the first keystroke.
 export const warmUpTransliteration = () => {
@@ -51,7 +63,7 @@ export const getTransliterateSuggestions = async (
   }
   cache.delete(key);
 
-  const url = `${ORIGIN}/request?text=${encodeURIComponent(word)}&itc=${lang}-t-i0-und&num=${numOptions}&cp=0&cs=1&ie=utf-8&oe=utf-8&app=demopage`;
+  const url = `${ORIGIN}/request?text=${encodeURIComponent(word)}&itc=${ENGINE_FALLBACK[lang] ?? lang}-t-i0-und&num=${numOptions}&cp=0&cs=1&ie=utf-8&oe=utf-8&app=demopage`;
   try {
     const res = await fetch(url, { signal });
     if (!res.ok)

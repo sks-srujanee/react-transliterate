@@ -34,4 +34,10 @@ export type Language =
   | "ti"
   | "uk"
   | "ur"
-  | "vi";
+  | "vi"
+  | "brx"
+  | "doi"
+  | "kok"
+  | "mai"
+  | "ks"
+  | "sd";
