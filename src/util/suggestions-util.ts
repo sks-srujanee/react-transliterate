@@ -12,11 +12,12 @@ type Config = {
 const cache = new Map<string, { suggestions: string[]; expiresAt: number }>();
 
 const ORIGIN = "https://inputtools.google.com";
+// Dedicated Go Input Tools engine for Manipuri and Santali.
+const GOTRANS_ORIGIN = "https://cm-translit.srujanee.in";
 let warmed = false;
 
-// Google Input Tools has no engine for these; they share a script with a
-// supported language, so suggestions come from that language's engine.
-// shortcut: sd/ks get Urdu words, not native vocabulary; upgrade with a dedicated source.
+// These languages share a script with a Google-supported engine, so their
+// suggestions come from that engine rather than native vocabulary.
 const ENGINE_FALLBACK: Partial<Record<Language, Language>> = {
   brx: "hi",
   doi: "hi",
@@ -25,6 +26,7 @@ const ENGINE_FALLBACK: Partial<Record<Language, Language>> = {
   ks: "ur",
   sd: "ur",
 };
+const GOTRANS_LANGUAGES = new Set<Language>(["mni", "sat"]);
 
 // The first lookup pays for DNS and TLS. Opening the connection when the
 // component mounts moves that cost out of the first keystroke.
@@ -63,7 +65,9 @@ export const getTransliterateSuggestions = async (
   }
   cache.delete(key);
 
-  const url = `${ORIGIN}/request?text=${encodeURIComponent(word)}&itc=${ENGINE_FALLBACK[lang] ?? lang}-t-i0-und&num=${numOptions}&cp=0&cs=1&ie=utf-8&oe=utf-8&app=demopage`;
+  const origin = GOTRANS_LANGUAGES.has(lang) ? GOTRANS_ORIGIN : ORIGIN;
+  const engine = GOTRANS_LANGUAGES.has(lang) ? lang : ENGINE_FALLBACK[lang] ?? lang;
+  const url = `${origin}/request?text=${encodeURIComponent(word)}&itc=${engine}-t-i0-und&num=${numOptions}&cp=0&cs=1&ie=utf-8&oe=utf-8&app=demopage`;
   try {
     const res = await fetch(url, { signal });
     if (!res.ok)

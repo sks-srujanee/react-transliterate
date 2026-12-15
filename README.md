@@ -173,9 +173,13 @@ accepted as `lang` values and routed to an engine for the same script:
 | `mai`  | Maithili | Devanagari       | `hi`        |
 | `ks`   | Kashmiri | Perso-Arabic     | `ur`        |
 | `sd`   | Sindhi   | Perso-Arabic     | `ur`        |
+| `mni`  | Manipuri | Meitei Mayek      | dedicated Go engine |
+| `sat`  | Santali  | Ol Chiki          | dedicated Go engine |
 
-Suggestions follow Hindi or Urdu vocabulary, not native vocabulary. Manipuri
-(Meitei Mayek) and Santali (Ol Chiki) are not supported yet.
+Suggestions for Bodo, Dogri, Konkani, Maithili, Kashmiri and Sindhi follow
+Hindi or Urdu vocabulary, not native vocabulary. Manipuri (Meitei Mayek) and
+Santali (Ol Chiki) use the dedicated gotrans service at
+`cm-translit.srujanee.in`.
 
 ### Custom trigger keys
 
